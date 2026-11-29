@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tavern Tab — On-chain Bounty Board (Gno Onyx)</title>
+<meta name="description" content="Tavern Tab — post a task with a GNOT escrow. Claim it, do the work, get paid. An on-chain bounty board on Gno.land (Onyx testnet)." />
+<style>
+  :root {
+    --bg: #171310;
+    --surface: #221c17;
+    --surface-2: #2a231c;
+    --border: #3a2f26;
+    --text: #f0e9df;
+    --muted: #a89a8a;
+    --accent: #e0a83c;
+    --accent-dim: #b98a2e;
+    --green: #4ade80;
+    --amber: #fbbf24;
+    --blue: #60a5fa;
+    --grey: #9ca3af;
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.55;
+  }
+  a { color: var(--accent); }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 18px 48px; }
+
+  header { padding: 40px 0 8px; }
+  .eyebrow {
+    font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 8px;
+  }
+  h1 { font-size: 34px; margin: 0 0 6px; line-height: 1.15; }
+  h1 .accent { color: var(--accent); }
+  .tagline { color: var(--muted); font-size: 17px; margin: 0 0 20px; max-width: 620px; }
+  .chain-badge {
+    display: inline-block; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 3px 10px; color: var(--muted); margin-right: 8px;
+  }
+  .chain-badge .dot { color: var(--green); }
+
+  .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 6px; }
+  .btn {
+    display: inline-block; text-decoration: none; font-weight: 600; font-size: 15px;
+    padding: 11px 18px; border-radius: 10px; border: 1px solid transparent;
+  }
+  .btn-primary { background: var(--accent); color: #1c1408; }
+  .btn-primary:hover { background: #eeb84f; }
+  .btn-ghost { border-color: var(--border); color: var(--text); background: var(--surface); }
+  .btn-ghost:hover { border-color: var(--accent-dim); }
+
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px; word-break: break-all;
+  }
+  .realm-line {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; margin: 16px 0 0; font-size: 13px; color: var(--muted);
+  }
+  .realm-line code { color: var(--text); }
+
+  section { margin-top: 36px; }
+  h2 { font-size: 20px; margin: 0 0 4px; }
+  .section-sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+
+  /* How it works */
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .step {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 12px;
+  }
+  .step-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent); color: #1c1408; font-weight: 700; font-size: 13px;
+    margin-bottom: 8px;
+  }
+  .step h3 { margin: 0 0 4px; font-size: 15px; }
+  .step p { margin: 0; font-size: 13px; color: var(--muted); }
+  .flow-note { font-size: 13px; color: var(--muted); margin-top: 10px; }
+
+  /* Board */
+  .board-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+  .board-head h2 { margin-right: auto; }
+  .updated { font-size: 12px; color: var(--muted); }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 14px; }
+  .filter {
+    font: inherit; font-size: 13px; cursor: pointer;
+    background: var(--surface); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px;
+  }
+  .filter.active { background: var(--accent); color: #1c1408; border-color: var(--accent); font-weight: 600; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px 18px; margin-bottom: 12px;
+  }
+  .card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .card-id { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .card-title { font-size: 18px; font-weight: 700; margin: 6px 0 2px; }
+  .card-desc { color: var(--muted); font-size: 14px; margin: 0 0 12px; white-space: pre-wrap; word-break: break-word; }
+  .badge {
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    border-radius: 999px; padding: 3px 10px;
+  }
+  .badge-open { background: rgba(74,222,128,.15); color: var(--green); }
+  .badge-claimed { background: rgba(251,191,36,.15); color: var(--amber); }
+  .badge-completed { background: rgba(96,165,250,.15); color: var(--blue); }
+  .badge-refunded, .badge-cancelled { background: rgba(156,163,175,.15); color: var(--grey); }
+  .badge-expired { background: rgba(248,113,113,.15); color: var(--red); }
+  .meta {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px 16px; border-top: 1px solid var(--border); padding-top: 12px;
+    font-size: 13px;
+  }
+  .meta .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .meta .value { font-weight: 600; }
+  .meta .value.mono { font-weight: 400; }
+  .reward { color: var(--accent); font-size: 16px; }
+
+  .state-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 28px 18px; text-align: center; color: var(--muted);
+  }
+  .state-box.error { color: var(--red); }
+  .state-box button {
+    margin-top: 12px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: #1c1408; border: none; border-radius: 8px; padding: 9px 16px;
+  }
+
+  footer { margin-top: 40px; border-top: 1px solid var(--border); padding-top: 18px; color: var(--muted); font-size: 13px; }
+  footer p { margin: 4px 0; }
+
+  @media (max-width: 640px) {
+    h1 { font-size: 28px; }
+    .flow { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">Gnome Tavern Hackathon &middot; Gno.land</p>
+    <h1>Tavern <span class="accent">Tab</span></h1>
+    <p class="tagline">Post a task with a GNOT escrow. Claim it, do the work, get paid. The money is held by the realm itself — not by any person.</p>
+    <div>
+      <span class="chain-badge"><span class="dot">&#9679;</span> Onyx testnet &middot; live</span>
+      <span class="chain-badge">Escrow flow proven on-chain</span>
+    </div>
+    <div class="cta-row">
+      <a class="btn btn-primary" id="cta-post" href="https://onyx.testnets.gno.land/r/g1jt2h3n73k4kfjcrnta24tfa4nvecw8n8nkz9kn/tab$help" target="_blank" rel="noopener">Post a bounty</a>
+      <a class="btn btn-ghost" href="https://onyx.testnets.gno.land/r/g1jt2h3n73k4kfjcrnta24tfa4nvecw8n8nkz9kn/tab" target="_blank" rel="noopener">View on gnoweb</a>
+      <a class="btn btn-ghost" href="https://github.com/Ipan8/tavern-tab" target="_blank" rel="noopener">Source code</a>
+    </div>
+    <div class="realm-line">
+      Realm: <code>gno.land/r/g1jt2h3n73k4kfjcrnta24tfa4nvecw8n8nkz9kn/tab</code><br/>
+      Board: <code>https://onyx.testnets.gno.land/r/g1jt2h3n73k4kfjcrnta24tfa4nvecw8n8nkz9kn/tab</code>
+    </div>
+  </header>
+
+  <section aria-label="How it works">
+    <h2>How the escrow works</h2>
+    <p class="section-sub">Four steps. The realm holds the money at every step — nobody can run off with it.</p>
+    <div class="flow">
+      <div class="step"><span class="step-num">1</span><h3>Post</h3><p>Anyone posts a task and attaches a GNOT escrow with the post.</p></div>
+      <div class="step"><span class="step-num">2</span><h3>Claim</h3><p>A worker claims an open bounty. The poster can't claim their own.</p></div>
+      <div class="step"><span class="step-num">3</span><h3>Confirm</h3><p>The poster confirms the work is done.</p></div>
+      <div class="step"><span class="step-num">4</span><h3>Paid</h3><p>The realm releases the escrow straight to the worker.</p></div>
+    </div>
+    <p class="flow-note">If the deadline passes without completion, anyone can trigger a refund back to the poster. A poster can also cancel an unclaimed bounty for a refund. Posting, claiming and confirming happen on gnoweb (Actions tab) with the Adena wallet — this page is a read-only board.</p>
+  </section>
+
+  <section aria-label="Live bounty board">
+    <div class="board-head">
+      <h2>Live bounty board</h2>
+      <span class="updated" id="updated"></span>
+    </div>
+    <p class="section-sub">Read live from the realm on Onyx testnet. Refreshes every minute.</p>
+    <div class="filters" id="filters">
+      <button class="filter active" data-filter="all">All</button>
+      <button class="filter" data-filter="open">Open</button>
+      <button class="filter" data-filter="claimed">Claimed</button>
+      <button class="filter" data-filter="completed">Completed</button>
+      <button class="filter" data-filter="refunded">Refunded</button>
+      <button class="filter" data-filter="cancelled">Cancelled</button>
+    </div>
+    <div id="board"><div class="state-box">Loading bounties from the chain&hellip;</div></div>
+  </section>
+
+  <footer>
+    <p><strong style="color:var(--text)">Tavern Tab</strong> — an on-chain bounty board with GNOT escrow, built for the Gnome Tavern hackathon.</p>
+    <p>Realm: <span class="mono">gno.land/r/g1jt2h3n73k4kfjcrnta24tfa4nvecw8n8nkz9kn/tab</span> &middot; Chain: Onyx testnet (chain-id <span class="mono">onyx-1</span>) &middot; RPC: <span class="mono">rpc.onyx.testnets.gno.land</span></p>
+    <p>Repo: <a href="https://github.com/Ipan8/tavern-tab" target="_blank" rel="noopener">github.com/Ipan8/tavern-tab</a> &middot; Data on this page is read live from the chain via the public RPC — no server, no tracking.</p>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var RPC = "https://rpc.onyx.testnets.gno.land:443";
+  var PKG = "gno.land/r/g1jt2h3n73k4kfjcrnta24tfa4nvecw8n8nkz9kn/tab";
+  var boardEl = document.getElementById("board");
+  var updatedEl = document.getElementById("updated");
+  var activeFilter = "all";
+  var bounties = []; // {id, status, poster, worker, rewardUgnot, title, description, deadline: Date|null}
+
+  function hexEncode(str) {
+    var hex = "";
+    for (var i = 0; i < str.length; i++) {
+      hex += ("0" + str.charCodeAt(i).toString(16)).slice(-2);
+    }
+    return "0x" + hex;
+  }
+
+  // Call a realm function via vm/qeval. Returns the decoded Gno value string,
+  // e.g. "(1 int)" or '("- status: ..." string)'.
+  function qeval(expr) {
+    var url = RPC + "/abci_query?path=vm/qeval&data=" + hexEncode(expr);
+    return fetch(url).then(function (resp) {
+      if (!resp.ok) throw new Error("RPC HTTP " + resp.status);
+      return resp.json();
+    }).then(function (json) {
+      var base = json && json.result && json.result.response && json.result.response.ResponseBase;
+      if (!base) throw new Error("unexpected RPC response");
+      if (base.Error) throw new Error("chain error: " + JSON.stringify(base.Error));
+      if (!base.Data) throw new Error("empty RPC response");
+      return atob(base.Data);
+    });
+  }
+
+  function parseCount(decoded) {
+    var m = /^\((\d+) int\)\s*$/.exec(decoded);
+    if (!m) throw new Error("cannot parse count: " + decoded);
+    return parseInt(m[1], 10);
+  }
+
+  // Decoded GetBounty looks like: ("- status: ...\n- poster: ..." string)
+  // Extract the Go double-quoted string and unescape it.
+  function parseGnoString(decoded) {
+    var m = /^\(\"([\s\S]*)\" string\)\s*$/.exec(decoded);
+    if (!m) throw new Error("cannot parse string value: " + decoded);
+    var inner = m[1];
+    try {
+      return JSON.parse('"' + inner.replace(/\\"/g, '\\"') + '"');
+    } catch (e) {
+      return inner
+        .replace(/\\n/g, "\n")
+        .replace(/\\t/g, "\t")
+        .replace(/\\"/g, '"')
+        .replace(/\\\\/g, "\\");
+    }
+  }
+
+  function parseBounty(id, text) {
+    var b = { id: id, status: "unknown", poster: "", worker: "", rewardUgnot: 0,
+              title: "", description: "", deadline: null };
+    text.split("\n").forEach(function (line) {
+      var m = /^-\s+([^:]+):\s?(.*)$/.exec(line);
+      if (!m) return;
+      var key = m[1].trim(), val = (m[2] || "").trim();
+      if (key === "status") b.status = val;
+      else if (key === "poster") b.poster = val;
+      else if (key === "worker") b.worker = val;
+      else if (key === "reward") b.rewardUgnot = parseInt(val.replace(/[^0-9]/g, ""), 10) || 0;
+      else if (key === "title") b.title = val;
+      else if (key === "description") b.description = val;
+      else if (key === "deadline") { var d = new Date(val); if (!isNaN(d)) b.deadline = d; }
+    });
+    return b;
+  }
+
+  function fmtGnot(ugnot) {
+    var gnot = ugnot / 1e6;
+    var s = gnot.toFixed(6).replace(/\.?0+$/, "");
+    return s + " GNOT";
+  }
+  function shortAddr(a) {
+    if (!a) return "—";
+    return a.length > 14 ? a.slice(0, 8) + "…" + a.slice(-4) : a;
+  }
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function countdown(deadline) {
+    if (!deadline) return "—";
+    var ms = deadline.getTime() - Date.now();
+    if (ms <= 0) return "expired";
+    var s = Math.floor(ms / 1000);
+    var d = Math.floor(s / 86400); s -= d * 86400;
+    var h = Math.floor(s / 3600); s -= h * 3600;
+    var m = Math.floor(s / 60);
+    if (d > 0) return d + "d " + h + "h left";
+    if (h > 0) return h + "h " + m + "m left";
+    return m + "m left";
+  }
+
+  function render() {
+    var list = bounties.filter(function (b) {
+      return activeFilter === "all" || b.status === activeFilter;
+    });
+    if (!bounties.length) {
+      boardEl.innerHTML = '<div class="state-box">No bounties yet. Be the first to post one — use the <strong>Post a bounty</strong> button above.</div>';
+      return;
+    }
+    if (!list.length) {
+      boardEl.innerHTML = '<div class="state-box">No bounties with status “' + esc(activeFilter) + '”.</div>';
+      return;
+    }
+    boardEl.innerHTML = list.map(function (b) {
+      var badgeClass = "badge-" + b.status.replace(/[^a-z]/g, "");
+      return '<article class="card">'
+        + '<div class="card-top"><span class="card-id">#' + b.id + '</span>'
+        + '<span class="badge ' + badgeClass + '">' + esc(b.status) + '</span></div>'
+        + '<h3 class="card-title">' + esc(b.title || "(no title)") + '</h3>'
+        + (b.description ? '<p class="card-desc">' + esc(b.description) + '</p>' : '')
+        + '<div class="meta">'
+        + '<div><div class="label">Escrow</div><div class="value reward">' + esc(fmtGnot(b.rewardUgnot)) + '</div></div>'
+        + '<div><div class="label">Poster</div><div class="value mono">' + esc(shortAddr(b.poster)) + '</div></div>'
+        + '<div><div class="label">Worker</div><div class="value mono">' + esc(shortAddr(b.worker)) + '</div></div>'
+        + '<div><div class="label">Deadline</div><div class="value" data-deadline="' + (b.deadline ? b.deadline.getTime() : "") + '">' + (b.deadline ? esc(countdown(b.deadline)) : "—") + '</div></div>'
+        + '</div></article>';
+    }).join("");
+  }
+
+  function tickCountdowns() {
+    var nodes = boardEl.querySelectorAll("[data-deadline]");
+    nodes.forEach(function (n) {
+      var t = parseInt(n.getAttribute("data-deadline"), 10);
+      if (t) n.textContent = countdown(new Date(t));
+    });
+  }
+
+  function load() {
+    boardEl.innerHTML = '<div class="state-box">Loading bounties from the chain&hellip;</div>';
+    return qeval(PKG + ".BountyCount()")
+      .then(parseCount)
+      .then(function (count) {
+        if (!count) { bounties = []; render(); return; }
+        var ids = [];
+        for (var i = count; i >= Math.max(1, count - 9); i--) ids.push(i);
+        return Promise.all(ids.map(function (id) {
+          return qeval(PKG + ".GetBounty(" + id + ")")
+            .then(parseGnoString)
+            .then(function (text) { return parseBounty(id, text); })
+            .catch(function (err) { return { id: id, status: "unknown", poster: "", worker: "", rewardUgnot: 0, title: "(unreadable bounty #" + id + ")", description: String(err && err.message || err), deadline: null }; });
+        })).then(function (rows) { bounties = rows; render(); });
+      })
+      .then(function () {
+        updatedEl.textContent = "Updated " + new Date().toLocaleTimeString();
+      })
+      .catch(function (err) {
+        boardEl.innerHTML = '<div class="state-box error">Could not load the board from the chain.<br/><span style="font-size:13px;color:var(--muted)">'
+          + esc(err && err.message || err)
+          + '</span><br/><button id="retry">Retry</button></div>';
+        var btn = document.getElementById("retry");
+        if (btn) btn.addEventListener("click", load);
+      });
+  }
+
+  document.getElementById("filters").addEventListener("click", function (e) {
+    var btn = e.target.closest(".filter");
+    if (!btn) return;
+    document.querySelectorAll(".filter").forEach(function (f) { f.classList.remove("active"); });
+    btn.classList.add("active");
+    activeFilter = btn.getAttribute("data-filter");
+    render();
+  });
+
+  load();
+  setInterval(load, 60000);
+  setInterval(tickCountdowns, 30000);
+})();
+</script>
+</body>
+</html>
