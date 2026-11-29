@@ -4,7 +4,7 @@ Gnome Tavern hackathon entry (Gno × DoraHacks). Post a task with a GNOT escrow 
 
 - **Realm path:** `gno.land/r/tavern/tab`
 - **Chain:** Gno.land, Onyx testnet (`onyx-1`) for the demo; mainnet-ready code
-- **Status:** core realm built and the full escrow flow verified end-to-end on a local gnodev devnet (4 unit tests passing). Onyx deploy + demo video in progress.
+- **Status:** live on Onyx testnet — realm deployed, escrow proven both ways on-chain (bounty #1 completed, worker paid 1 GNOT; bounty #2 refunded 0.5 GNOT), demo video done. 4 unit tests passing.
 
 ## How it works
 
